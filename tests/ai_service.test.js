@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {LIMITS,createAIService,createBotTransport,parseChatRequest,resolveModel}=require('../lib/ai_service');
+const {LIMITS,createAIService,createBotTransport,parseChatRequest,resolveModel,configuredDefault}=require('../lib/ai_service');
 test('reference models and chat format',()=>{
  const r=parseChatRequest({messages:[{role:'user',content:'policy'},{role:'assistant',content:'ok'}],prompt:'سلام',model:'mini'});
  assert.equal(r.model,'gpt-5.4-mini');assert.equal(r.history.length,2);assert.equal(r.prompt,'سلام');
@@ -36,4 +36,27 @@ test('single active engine request',async()=>{
 test('draw maps image result to JSON and Telegram image event',async()=>{
  const s=createAIService({engine:{chat:async r=>{assert.equal(r.draw,true);return {ok:true,events:[{kind:'image',value:{b64:'fixture',format:'png'}}]};}}});
  const r=await createBotTransport(s).chat({prompt:'draw',draw:true});assert.equal(r.events[0].kind,'image');assert.equal(r.events[0].value.b64,'fixture');
+});
+
+test('reference model aliases and configuration fallback',()=>{
+ assert.equal(resolveModel(' MINI '),'gpt-5.4-mini');
+ assert.equal(configuredDefault('haiku'),'claude-haiku-4-5');
+ assert.equal(configuredDefault('invalid'),'gpt-6-luna');
+ const s=createAIService({engine:{chat:async()=>({ok:true,events:[]})}});
+ assert.equal(s.models().models['gpt-5.6-luna'],'gpt-5.6-luna');
+});
+test('image normalization preserves aspect ratio, removes alpha and uses reference bounds',async()=>{
+ const sharp=require('sharp');const {normalizeImage}=require('../lib/image_input');
+ const input=await sharp({create:{width:2000,height:1000,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toBuffer();
+ const part=await normalizeImage(input);
+ const output=Buffer.from(part.image.split(',')[1],'base64');
+ const meta=await sharp(output).metadata();
+ assert.equal(meta.width,1568);assert.equal(meta.height,784);assert.equal(meta.format,'webp');assert.equal(meta.hasAlpha,false);
+ assert.equal(parseChatRequest({prompt:'describe',image_base64:part.image}).images.length,1);
+ await assert.rejects(normalizeImage(Buffer.from('invalid')));
+});
+test('invalid draw body is rejected before engine invocation',async()=>{
+ let count=0;const s=createAIService({engine:{chat:async()=>{count++;}}});
+ assert.equal((await s.draw({prompt:'x'.repeat(8001)})).code,'BAD_REQUEST');
+ assert.equal((await s.draw([])).code,'BAD_REQUEST');assert.equal(count,0);
 });

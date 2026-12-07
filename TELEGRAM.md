@@ -16,7 +16,7 @@ Never commit credentials.
 Run `npm install && npm test`. These tests use fixtures. A live provider test is separate.
 The provider has previously returned HTTP 418 / ERR_BN_LIMIT; the integration cannot guarantee
 access or remove provider restrictions. No other AI provider is used.
-The reference Web-Service's Python/ASGI runtime, WebSocket, dictation and public API key portal are not reproduced. The local service accepts normalized WebP input only. Application limits: 8000 characters per message, 40 input messages, 20 saved history turns, 10 MiB image input and the reference JSON body size formula. The active engine concurrency remains one, not the reference default of three, while provider rejection remains unresolved. The previous independent Python news reader and agent tools have not been ported; the bot
+The reference Web-Service's Python/ASGI runtime, WebSocket, dictation and public API key portal are not reproduced. The local service accepts normalized WebP input only. Telegram image preprocessing uses reference dimensions (1568 px), WebP quality steps (85/70/55/40/30), and a 3.5 MB normalized binary cap. A 25-megapixel decoder safety cap is retained. The model catalog follows the reference aliases; AI_MODEL can configure the default. Provider proof, headers, rate limits and retry policy are not changed. Application limits: 8000 characters per message, 40 input messages, 20 saved history turns, 10 MiB image input and the reference JSON body size formula. The active engine concurrency remains one, not the reference default of three, while provider rejection remains unresolved. The previous independent Python news reader and agent tools have not been ported; the bot
 does not claim verified current news without sources.
 
 ## Rollback
