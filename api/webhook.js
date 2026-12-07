@@ -1,7 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
 const {createBot,createTelegram,createStore}=require('../lib/telegram_node');
-const {createTransport}=require('./duck_client_v2');
+const {createTransport}=require('../lib/duck_client');
 function authorized(token,supplied){
   if(!token||typeof supplied!=='string'||!/^[a-f0-9]{32}$/.test(supplied))return false;
   const expected=crypto.createHash('sha256').update(token+'duck-webhook').digest('hex').slice(0,32);
@@ -11,7 +11,7 @@ function makeHandler({token=process.env.TELEGRAM_BOT_TOKEN||'',bot}={}){
   let instance=bot;
   return async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
-    if(req.method==='GET')return res.status(200).json({ok:Boolean(token),service:'Trump Telegram Node preview',version:'3.0.0-preview',provider:'Duck.ai',mode:'experimental'});
+    if(req.method==='GET')return res.status(200).json({ok:Boolean(token),service:'Trump Telegram Node',version:'3.0.0',provider:'Duck.ai',mode:'node'});
     if(req.method!=='POST')return res.status(405).json({ok:false});
     if(!authorized(token,req.headers?.['x-telegram-bot-api-secret-token']))return res.status(401).json({ok:false});
     let body;

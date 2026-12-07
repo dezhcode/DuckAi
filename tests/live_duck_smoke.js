@@ -1,7 +1,7 @@
 'use strict';
 // Manual one-shot smoke test of Duck.ai. Run only on an explicit CI trigger.
 // No Telegram credentials, no retries, and no response text in logs.
-const { createTransport } = require('../api/duck_client_v2');
+const { createTransport } = require('../lib/duck_client');
 (async () => {
   const client = createTransport();
   try {

@@ -1,1 +1,0 @@
-Write permission verification for Trump agent integration.

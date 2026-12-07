@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createTransport, cleanHistory, requestBody, parseSseLine, readEvents, rejectResult } = require('../api/duck_client_v2');
+const { createTransport, cleanHistory, requestBody, parseSseLine, readEvents, rejectResult } = require('../lib/duck_client');
 
 function headers(data={}) {
   const values = {};

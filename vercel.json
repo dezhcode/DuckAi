@@ -1,12 +1,6 @@
 {
   "functions": {
-    "api/webhook.py": {
-      "maxDuration": 300
-    },
-    "api/solve.js": {
-      "maxDuration": 60
-    },
-    "api/webhook_v2.js": {
+    "api/webhook.js": {
       "maxDuration": 120
     }
   },

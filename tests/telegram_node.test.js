@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const {createBot,createStore}=require('../lib/telegram_node');
-const {makeHandler,authorized}=require('../api/webhook_v2');
+const {makeHandler,authorized}=require('../api/webhook');
 function fixture(result={ok:true,events:[{kind:'message',value:'سلام!'}]}){
   const sends=[],requests=[],calls=[],files=[];
   const store=createStore({url:'',token:''});
