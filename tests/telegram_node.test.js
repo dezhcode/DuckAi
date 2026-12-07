@@ -66,3 +66,13 @@ test('model callback and clear update persistent state',async()=>{
 test('unmentioned group message is ignored',async()=>{
   const f=fixture();let u=f.update('ایمیل @example.com');u.message.chat.type='group';await f.bot.handle(u);assert.equal(f.requests.length,0);
 });
+
+test('unknown provider recovery time does not imply a provider countdown',async()=>{
+ const f=fixture({ok:false,status:418,code:'ERR_BN_LIMIT',retry_after:null});
+ await f.bot.handle(f.update('سلام'));
+ await f.bot.handle(f.update('ادامه',2));
+ assert.match(f.sends[0][1],/ERR_BN_LIMIT/);
+ assert.match(f.sends[0][1],/مشخص نیست/);
+ assert.match(f.sends[1][1],/مشخص نیست/);
+ assert.doesNotMatch(f.sends[1][1],/ثانیه دیگر/);
+});

@@ -72,3 +72,37 @@ test('ERR_BN_LIMIT prevents immediate repeat, without rotating IPs or providers'
   assert.equal(next.code,'PROVIDER_COOLDOWN');
   assert.equal(calls,count);
 });
+
+test('reference history normalizes image-only user turns and assistant arrays',()=>{
+ assert.deepEqual(cleanHistory([{role:'user',content:[{type:'image'}]},{role:'assistant',content:[{type:'text',text:'x'}]}]),[{role:'user',content:[{type:'text',text:'...'}]},{role:'assistant',content:''}]);
+});
+test('SSE denial retains the provider code and HTTP status',()=>{
+ const event=parseSseLine('data: {"action":"error","status":418,"type":"ERR_BN_LIMIT"}');
+ assert.equal(event.code,'ERR_BN_LIMIT');assert.equal(event.status,418);
+ assert.equal(parseSseLine('data: null'),null);
+});
+test('HTTP date Retry-After is respected without claiming a local cooldown is provider time',()=>{
+ const now=Date.parse('2026-12-07T12:00:00Z');
+ const result=rejectResult({status:429,headers:headers({'Retry-After':'Mon, 07 Dec 2026 12:05:00 GMT'})},{code:'ERR_LIMIT'},now);
+ assert.equal(result.retry_after,300);assert.equal(result.code,'ERR_LIMIT');
+});
+test('bootstrap rejection stops before status or chat',async()=>{
+ let calls=0;
+ const t=createTransport({fetchFn:async()=>{calls++;return response(403,'{"type":"ERR_BN_LIMIT"}');},solver:async()=>{throw Error('must not run');}});
+ const result=await t.chat({prompt:'fixture'});
+ assert.equal(result.status,403);assert.equal(result.stage,'bootstrap');
+ assert.equal(result.code,'ERR_BN_LIMIT');assert.equal(result.retry_after,null);
+ const next=await t.chat({prompt:'fixture'});
+ assert.equal(next.code,'PROVIDER_COOLDOWN');assert.equal(next.retry_after,null);assert.equal(calls,1);
+});
+test('an error delivered inside SSE is not reported as a successful response',async()=>{
+ const fetchFn=async url=>{
+  const path=new URL(url).pathname;
+  if(path==='/')return response(200,'<div data-version-tag="1" data-version-sha="abc"></div>');
+  if(path.endsWith('/status'))return response(200,'',{'x-vqd-hash-1':Buffer.from('test').toString('base64')});
+  return response(200,'data: {"action":"error","status":418,"type":"ERR_BN_LIMIT"}\n\n');
+ };
+ const t=createTransport({fetchFn,solver:async()=>({client_hashes:['x']})});
+ const result=await t.chat({prompt:'fixture'});
+ assert.equal(result.ok,false);assert.equal(result.status,418);assert.equal(result.code,'ERR_BN_LIMIT');assert.equal(result.stage,'stream');
+});
