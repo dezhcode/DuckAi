@@ -140,7 +140,8 @@ function proxyFetch() {
 
 function createTransport({ fetchFn, solver, base = DEFAULT_BASE, ua = DEFAULT_UA, now = Date.now, cooldownMs = 90000 } = {}) {
   const request = fetchFn || proxyFetch();
-  const challengeSolver = solver || require('../jsa_jsdom').solveChallenge;
+  // Load jsdom only when the live transport actually needs to solve a challenge.
+  const challengeSolver = solver || (async (src, userAgent) => require('../jsa_jsdom').solveChallenge(src, userAgent));
   const state = { feVersion: '', proof: '', cookies: new Map(), blockedUntil: 0 };
   let handshakePromise = null;
   let inFlight = Promise.resolve();
