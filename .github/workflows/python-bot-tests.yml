@@ -32,7 +32,7 @@ jobs:
       - run: npm test
 
   duck-live-smoke:
-    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'smoke: test live duck transport once')
+    if: "${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'smoke: test live duck transport once') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
