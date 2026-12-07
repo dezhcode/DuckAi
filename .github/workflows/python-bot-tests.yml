@@ -30,3 +30,15 @@ jobs:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm test
+
+  duck-live-smoke:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'smoke: test live duck transport once')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: node tests/live_duck_smoke.js
