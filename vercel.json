@@ -1,7 +1,24 @@
 {
   "functions": {
-    "api/webhook.py": {"maxDuration": 300},
-    "api/solve.js": {"maxDuration": 60}
+    "api/webhook.py": {
+      "maxDuration": 300
+    },
+    "api/solve.js": {
+      "maxDuration": 60
+    },
+    "api/webhook_v2.js": {
+      "maxDuration": 120
+    }
   },
-  "headers": [{"source": "/api/(.*)", "headers": [{"key": "Cache-Control", "value": "no-store"}]}]
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
 }
