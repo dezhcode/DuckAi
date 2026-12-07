@@ -119,7 +119,8 @@ class NodeDuckTransport:
                 status = result.get('status') if isinstance(result, dict) else response.status_code
                 code = result.get('code') if isinstance(result, dict) else None
                 raise DuckAIError('Duck.ai transport failed', status=status, stage='chat',
-                                  provider_code=code)
+                                  provider_code=code,
+                                  retry_after=result.get('retry_after') if isinstance(result, dict) else None)
             for event in result.get('events', []):
                 if isinstance(event, dict) and event.get('kind') in (
                         'message', 'image', 'image_partial', 'image_title', 'tool'):
@@ -421,7 +422,15 @@ class Bot:
                 status = ('http_' + str(error.status)) if isinstance(error, DuckAIError) else 'network_error'
                 if isinstance(error, DuckAIError):
                     retry_after = error.retry_after
-                    if error.status == 429:
+                    if error.provider_code == 'ERR_BN_LIMIT':
+                        stop_reason = 'provider_block_418'
+                        seconds = max(1, min(300, retry_after or 90))
+                        with self.lock:
+                            self.ai_not_before = max(self.ai_not_before, time.monotonic() + seconds)
+                            self.limit_status = 418
+                            self.limit_code = 'ERR_BN_LIMIT'
+                        self.shared_cooldown.set(seconds)
+                    elif error.status == 429:
                         stop_reason = 'rate_limit_429'
                         seconds = max(1, min(300, retry_after if retry_after is not None else 30))
                         with self.lock:
@@ -664,7 +673,13 @@ class Bot:
             if getattr(error, 'challenge_diagnostics', None) is not None:
                 log.info('duckai_rejection_diagnostics %s', error.challenge_diagnostics)
             if (getattr(error, 'provider_code', None) == 'ERR_BN_LIMIT'):
-                self.api.send(chat_id, 'Duck.ai در حال حاضر درخواست این سرور را به دلیل محدودیت سرویس نمی‌پذیرد. تکرار فوری درخواست کمکی نمی‌کند؛ لطفاً بعداً امتحان کن.', reply_to)
+                seconds = max(1, min(300, getattr(error, 'retry_after', None) or 90))
+                with self.lock:
+                    self.ai_not_before = max(self.ai_not_before, time.monotonic() + seconds)
+                    self.limit_status = 418
+                    self.limit_code = 'ERR_BN_LIMIT'
+                self.shared_cooldown.set(seconds)
+                self.api.send(chat_id, self.limit_message(seconds), reply_to)
             elif (getattr(error, 'status', None) == 418
                     and getattr(error, 'provider_code', None) == 'ERR_CHALLENGE'
                     and getattr(error, 'retry_after', None) is None):
