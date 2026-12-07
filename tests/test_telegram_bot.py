@@ -309,6 +309,28 @@ class BotFlowTests(unittest.TestCase):
         self.assertIn('provider_code=ERR_LIMIT', logs.output[0])
         self.assertNotIn('secret prompt', logs.output[0])
 
+    def test_ban_limit_triggers_shared_cooldown_without_retry_storm(self):
+        self.client.text_stream.side_effect = telegram.DuckAIError(
+            'rejected', status=418, stage='chat', provider_code='ERR_BN_LIMIT')
+        with patch.object(self.bot.shared_cooldown, 'set') as shared:
+            self.run_message(text='سلام')
+            self.assertIn('ثانیه', self.api.sent[-1][1])
+            self.assertEqual(self.client.text_stream.call_count, 1)
+            shared.assert_called_once_with(90)
+            self.bot.handle_update({'update_id': 2, 'message': dict(self.message, text='سلام')})
+            self.assertEqual(self.client.text_stream.call_count, 1)
+
+    def test_transport_propagates_upstream_retry_after(self):
+        response = Mock(status_code=502, ok=False)
+        response.json.return_value = {'ok': False, 'status': 418,
+                                      'code': 'ERR_BN_LIMIT', 'retry_after': 60}
+        client = telegram.NodeDuckTransport('unit-token', url='https://example.com/duck')
+        with patch.object(client.s, 'post') as posting:
+            posting.return_value.__enter__.return_value = response
+            with self.assertRaises(telegram.DuckAIError) as raised:
+                list(client.stream_events('test'))
+        self.assertEqual(raised.exception.retry_after, 60)
+
     def test_challenge_failure_is_not_labelled_as_a_confirmed_usage_limit(self):
         self.client.text_stream.side_effect = telegram.DuckAIError('reject', status=418, stage='chat',
                                                                   provider_code='ERR_CHALLENGE')
