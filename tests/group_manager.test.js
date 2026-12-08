@@ -44,3 +44,15 @@ test('basic redaction and strict reply format',()=>{
  assert.equal(parseDecision('{"action":"reply","target":1,"reason":"help","text":"https://example.com"}'),null);
  assert.equal(parseDecision('{"action":"delete","target":1}'),null);
 });
+
+test('status reports buffer count and test uses synthetic batch only',async()=>{
+ const f=fixture();await f.send('/groupai on',1);await f.send('ordinary',2);await f.send('ordinary',3);await f.send('/groupai status',4);
+ assert.match(f.sends.at(-1)[1],/2\/5/);
+ await f.send('/groupai test',5);assert.equal(f.requests.length,1);assert.match(f.sends.at(-1)[1],/تست مصنوعی/);
+ assert.equal(JSON.parse(f.requests[0].prompt).messages.length,5);
+});
+test('social mode allows useful participation while remaining opt-in',async()=>{
+ const f=fixture();await f.send('/groupai on',1);await f.send('/groupai mode social',2);
+ for(let i=3;i<8;i++)await f.send('ordinary',i);
+ assert.match(f.requests[0].history[0].content,/In social mode/);
+});
