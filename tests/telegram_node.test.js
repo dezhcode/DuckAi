@@ -106,7 +106,7 @@ test('private chat still works without the keyword; prompt marks private context
 test('Telegram replies preserve original message and topic for every chunk',async()=>{
  const payloads=[];const t=createTelegram('test',{fetchFn:async(url,opt)=>{if(url.endsWith('/getStickerSet'))return Response.json({ok:true,result:{stickers:[{custom_emoji_id:'123',emoji:'😄'}]}});payloads.push(JSON.parse(opt.body));return Response.json({ok:true,result:{}});}});
  await t.send(5,'x'.repeat(1900),41,undefined,77);
- assert.equal(payloads.length,2);for(const p of payloads){assert.equal(p.reply_parameters.message_id,41);assert.equal(p.message_thread_id,77);assert.equal(p.entities[0].custom_emoji_id,'123');}
+ assert.equal(payloads.length,2);for(const p of payloads){assert.equal(p.reply_parameters.message_id,41);assert.equal(p.message_thread_id,77);assert.equal(p.entities,undefined);}
 });
 test('keyword respects boundaries and recognizes common spelling',()=>{
  const {hasTrumpName}=require('../lib/telegram_routing');

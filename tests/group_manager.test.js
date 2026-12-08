@@ -5,7 +5,7 @@ const {createBot,createStore}=require('../lib/telegram_node');
 const {parseDecision,settingsKey,redact}=require('../lib/group_manager');
 function fixture(decision={action:'reply',target:3,reason:'conflict',text:'لطفاً با احترام گفتگو کنید.'},admin=true){
  const requests=[],calls=[],sends=[],store=createStore({url:'',token:''});
- const bot=createBot({store,botId:99,username:'fixturebot',telegram:{send:async(...args)=>sends.push(args),call:async(method,payload)=>{calls.push({method,payload});if(method==='getChatMember')return {status:admin?'administrator':'member'};}},transport:{chat:async body=>{requests.push(body);return {ok:true,events:[{kind:'message',value:JSON.stringify(decision)}]};}}});
+ const bot=createBot({store,botId:99,username:'fixturebot',telegram:{emojiOptions:async()=>['😄'],react:async(chat,message,emoji)=>calls.push({method:'reaction',payload:{chat,message,emoji}}),send:async(...args)=>sends.push(args),call:async(method,payload)=>{calls.push({method,payload});if(method==='getChatMember')return {status:admin?'administrator':'member'};}},transport:{chat:async body=>{requests.push(body);return {ok:true,events:[{kind:'message',value:JSON.stringify(decision)}]};}}});
  const send=(text,id,chat=5,thread=7)=>bot.handle({update_id:id,message:{message_id:id,chat:{id:chat,type:'supergroup'},message_thread_id:thread,from:{id:6},text}});
  return {requests,calls,sends,store,send,bot};
 }
@@ -26,6 +26,14 @@ test('conflict intervention is a standalone message in the same topic',async()=>
  const f=fixture();await f.send('/groupai on',1);for(let i=2;i<=6;i++)await f.send('ordinary',i);
  const r=f.calls.find(c=>c.method==='sendMessage');assert.equal(r.payload.message_thread_id,7);assert.equal(r.payload.reply_parameters,undefined);
  assert.match(f.requests[0].history[0].content,/diplomacy/);
+});
+test('group analysis can react with a selected pack emoji, and rejects unknown emoji',async()=>{
+ for(const [emoji,expected] of [['😄',1],['🚀',0]]){
+  const f=fixture({action:'react',target:3,reason:'help',emoji});await f.send('/groupai on',1);for(let i=2;i<=6;i++)await f.send('ordinary',i);
+  const reactions=f.calls.filter(c=>c.method==='reaction');assert.equal(reactions.length,expected);
+  if(expected)assert.deepEqual(reactions[0].payload,{chat:5,message:4,emoji:'😄'});
+  assert.equal(f.calls.filter(c=>c.method==='sendMessage').length,0);
+ }
 });
 test('no intervention when model chooses silence or bad target',async()=>{
  for(const d of [{action:'none'},{action:'reply',target:99,reason:'help',text:'x'}]){
@@ -112,10 +120,11 @@ test('Trump custom emoji uses only the specified set and UTF-16 offsets',async()
  assert.deepEqual(calls[1].body.entities,[{type:'custom_emoji',offset:5,length:2,custom_emoji_id:'123'}]);
  assert.equal(calls[1].body.text.includes('🚀'),false);
  await telegram.send(6,'سلام بدون ایموجی');
- assert.equal(calls.at(-1).body.entities.length,1);assert.equal(calls.at(-1).body.entities[0].custom_emoji_id,'123');
+ assert.equal(calls.at(-1).body.entities,undefined);
+ await telegram.react(6,42,'😄');assert.deepEqual(calls.at(-1).body.reaction,[{type:'custom_emoji',custom_emoji_id:'123'}]);
 });
 test('failed custom emoji send falls back to text and logs failure',async()=>{
  const {createTelegram}=require('../lib/telegram_node');let sent=[];
  const telegram=createTelegram('mock',{fetchFn:async(url,options)=>{const method=url.split('/').at(-1),body=JSON.parse(options.body);if(method==='getStickerSet')return {ok:true,json:async()=>({ok:true,result:{stickers:[{custom_emoji_id:'123',emoji:'😄'}]}})};sent.push(body);if(body.entities?.length)return {ok:false,status:400,json:async()=>({ok:false,error_code:400})};return {ok:true,json:async()=>({ok:true,result:true})};}});
- await telegram.send(6,'سلام');assert.equal(sent.length,2);assert.equal(sent[1].text,'سلام');
+ await telegram.send(6,'سلام 😄');assert.equal(sent.length,2);assert.equal(sent[1].text,'سلام');
 });
