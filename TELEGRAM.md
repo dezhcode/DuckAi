@@ -14,3 +14,6 @@ No outbound requests are attempted without a valid local configuration. Upstream
 
 ## Tests
 npm install && npm test. Tests use mock responses, not live credentials. A live answer must be verified separately after configuration.
+
+## Group activation and persona v2
+The bot responds to standalone Persian/English Trump names, its own username mention, replies to its own bot ID, and supported commands. Private chats continue to respond to ordinary messages. Bot-authored messages and commands for other bots are ignored. Replies preserve the original message and topic. To receive ordinary keyword messages, disable privacy mode for this bot with BotFather /setprivacy and re-add the bot if required. Group members should be informed of automated keyword processing and the external AI service. The new persona is maintained in lib/trump_persona.js. No connection settings changed.
