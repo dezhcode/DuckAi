@@ -14,13 +14,18 @@ test('off by default and non-admin cannot enable group analysis',async()=>{
  for(let i=2;i<9;i++)await f.send('ordinary message',i);
  assert.equal(f.requests.length,0);assert.equal(await f.store.cmd('GET',settingsKey(5)),null);
 });
-test('after notice, exactly five ordinary messages analyzed and selected message receives reply',async()=>{
- const f=fixture();await f.send('/groupai on',1);assert.match(f.sends[0][1],/۵ پیام/);
+test('after notice, five messages analyzed and help addresses selected message',async()=>{
+ const f=fixture({action:'reply',target:3,reason:'help',text:'پاسخ کوتاه'});await f.send('/groupai on',1);assert.match(f.sends[0][1],/۵ پیام/);
  for(let i=2;i<=5;i++)await f.send('message '+i,i);
  assert.equal(f.requests.length,0);await f.send('message 6',6);
  assert.equal(f.requests.length,1);const data=JSON.parse(f.requests[0].prompt);
  assert.equal(data.messages.length,5);assert.deepEqual(Object.keys(data.messages[0]),['index','text']);
  const r=f.calls.find(c=>c.method==='sendMessage');assert.equal(r.payload.reply_parameters.message_id,4);assert.equal(r.payload.message_thread_id,7);assert.equal(r.payload.reply_parameters.allow_sending_without_reply,false);
+});
+test('conflict intervention is a standalone message in the same topic',async()=>{
+ const f=fixture();await f.send('/groupai on',1);for(let i=2;i<=6;i++)await f.send('ordinary',i);
+ const r=f.calls.find(c=>c.method==='sendMessage');assert.equal(r.payload.message_thread_id,7);assert.equal(r.payload.reply_parameters,undefined);
+ assert.match(f.requests[0].history[0].content,/diplomacy/);
 });
 test('no intervention when model chooses silence or bad target',async()=>{
  for(const d of [{action:'none'},{action:'reply',target:99,reason:'help',text:'x'}]){
@@ -106,4 +111,11 @@ test('Trump custom emoji uses only the specified set and UTF-16 offsets',async()
  assert.equal(calls[0].body.name,'Trump_d9817_by_TgEmodziBot');
  assert.deepEqual(calls[1].body.entities,[{type:'custom_emoji',offset:5,length:2,custom_emoji_id:'123'}]);
  assert.equal(calls[1].body.text.includes('🚀'),false);
+ await telegram.send(6,'سلام بدون ایموجی');
+ assert.equal(calls.at(-1).body.entities.length,1);assert.equal(calls.at(-1).body.entities[0].custom_emoji_id,'123');
+});
+test('failed custom emoji send falls back to text and logs failure',async()=>{
+ const {createTelegram}=require('../lib/telegram_node');let sent=[];
+ const telegram=createTelegram('mock',{fetchFn:async(url,options)=>{const method=url.split('/').at(-1),body=JSON.parse(options.body);if(method==='getStickerSet')return {ok:true,json:async()=>({ok:true,result:{stickers:[{custom_emoji_id:'123',emoji:'😄'}]}})};sent.push(body);if(body.entities?.length)return {ok:false,status:400,json:async()=>({ok:false,error_code:400})};return {ok:true,json:async()=>({ok:true,result:true})};}});
+ await telegram.send(6,'سلام');assert.equal(sent.length,2);assert.equal(sent[1].text,'سلام');
 });
