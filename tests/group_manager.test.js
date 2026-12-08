@@ -7,7 +7,7 @@ function fixture(decision={action:'reply',target:3,reason:'conflict',text:'لط�
  const requests=[],calls=[],sends=[],store=createStore({url:'',token:''});
  const bot=createBot({store,botId:99,username:'fixturebot',telegram:{send:async(...args)=>sends.push(args),call:async(method,payload)=>{calls.push({method,payload});if(method==='getChatMember')return {status:admin?'administrator':'member'};}},transport:{chat:async body=>{requests.push(body);return {ok:true,events:[{kind:'message',value:JSON.stringify(decision)}]};}}});
  const send=(text,id,chat=5,thread=7)=>bot.handle({update_id:id,message:{message_id:id,chat:{id:chat,type:'supergroup'},message_thread_id:thread,from:{id:6},text}});
- return {requests,calls,sends,store,send};
+ return {requests,calls,sends,store,send,bot};
 }
 test('off by default and non-admin cannot enable group analysis',async()=>{
  const f=fixture(undefined,false);await f.send('/groupai on',1);
@@ -47,7 +47,7 @@ test('basic redaction and strict reply format',()=>{
 
 test('status reports buffer count and test uses synthetic batch only',async()=>{
  const f=fixture();await f.send('/groupai on',1);await f.send('ordinary',2);await f.send('ordinary',3);await f.send('/groupai status',4);
- assert.match(f.sends.at(-1)[1],/2\/5/);
+ assert.match(f.sends.at(-1)[1],/2\/5/);assert.equal(f.sends.at(-1)[0],6);
  await f.send('/groupai test',5);assert.equal(f.requests.length,1);assert.match(f.sends.at(-1)[1],/تست مصنوعی/);
  assert.equal(JSON.parse(f.requests[0].prompt).messages.length,5);
 });
@@ -55,4 +55,24 @@ test('social mode allows useful participation while remaining opt-in',async()=>{
  const f=fixture();await f.send('/groupai on',1);await f.send('/groupai mode social',2);
  for(let i=3;i<8;i++)await f.send('ordinary',i);
  assert.match(f.requests[0].history[0].content,/In social mode/);
+});
+
+test('panel goes to verified admin private chat, never to the group; ordinary members denied',async()=>{
+ const f=fixture();await f.send('پنل',1);
+ assert.equal(f.sends.length,1);assert.equal(f.sends[0][0],6);assert.match(f.sends[0][1],/پنل مدیریت ترامپ/);
+ assert.equal(f.sends[0][3].inline_keyboard[0][0].callback_data,'gp:on:5:7');
+ const non=fixture(undefined,false);await non.send('پنل',1);assert.equal(non.sends.length,0);
+ await non.bot.handle({update_id:2,callback_query:{id:'deny',from:{id:6},data:'gp:on:5:7',message:{message_id:1,chat:{id:6,type:'private'}}}});
+ assert.equal(await non.store.cmd('GET',settingsKey(5)),null);
+});
+test('private panel toggles group setting and stats stay private',async()=>{
+ const f=fixture();await f.send('پنل',1);
+ const click=(id,action,chat={id:6,type:'private'})=>f.bot.handle({update_id:id,callback_query:{id:String(id),from:{id:6},data:'gp:'+action+':5:7',message:{message_id:10,chat}}});
+ await click(2,'on',{id:5,type:'supergroup'});assert.equal(await f.store.cmd('GET',settingsKey(5)),null);
+ await click(3,'on');assert.equal(JSON.parse(await f.store.cmd('GET',settingsKey(5))).enabled,true);
+ for(let i=4;i<=8;i++)await f.send('ordinary',i);
+ await click(9,'stats');const edit=f.calls.filter(c=>c.method==='editMessageText').at(-1);
+ assert.equal(edit.payload.chat_id,6);assert.match(edit.payload.text,/پیام های ثبت شده: 5/);assert.match(edit.payload.text,/پاسخ های خودکار: 1/);
+ assert.equal(f.calls.find(c=>c.method==='sendMessage').payload.text.startsWith('🤖'),false);
+ await click(10,'off');assert.equal(JSON.parse(await f.store.cmd('GET',settingsKey(5))).enabled,false);
 });
