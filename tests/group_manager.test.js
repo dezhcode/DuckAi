@@ -76,3 +76,34 @@ test('private panel toggles group setting and stats stay private',async()=>{
  assert.equal(f.calls.find(c=>c.method==='sendMessage').payload.text.startsWith('🤖'),false);
  await click(10,'off');assert.equal(JSON.parse(await f.store.cmd('GET',settingsKey(5))).enabled,false);
 });
+
+test('admin config selects 50 messages and stores preferences, history stays private',async()=>{
+ const f=fixture({action:'none'});await f.send('پنل',1);
+ const click=(id,action)=>f.bot.handle({update_id:id,callback_query:{id:String(id),from:{id:6},data:'gp:'+action+':5:7',message:{message_id:10,chat:{id:6,type:'private'}}}});
+ await click(2,'batch50');await click(3,'prompt');
+ await f.bot.handle({update_id:4,message:{message_id:4,from:{id:6},chat:{id:6,type:'private'},text:'کوتاه و دوستانه جواب بده'}});
+ await click(5,'on');
+ for(let i=6;i<55;i++)await f.send('ordinary message '+i,i);
+ assert.equal(f.requests.length,0);await f.send('ordinary message 55',55);
+ assert.equal(f.requests.length,1);const data=JSON.parse(f.requests[0].prompt);
+ assert.equal(data.messages.length,50);assert.equal(data.preferences,'کوتاه و دوستانه جواب بده');
+ assert.equal(await f.store.cmd('GET','trump:group:v2:member:5:6:messages'),'50');
+ assert.equal(await f.store.cmd('GET','trump:group:v2:member:5:6:silent'),'1');
+ assert.equal(JSON.stringify(data).includes('"user"'),false);
+ await click(56,'member6');assert.equal(f.sends.at(-1)[0],6);assert.match(f.sends.at(-1)[1],/پیام ها: 50/);
+});
+test('reaction reason can be disabled without calling Telegram reply',async()=>{
+ const f=fixture({action:'reply',target:3,reason:'help',text:'a short answer'});
+ await f.send('/groupai on',1);
+ await f.bot.handle({update_id:2,callback_query:{id:'2',from:{id:6},data:'gp:triggerhelp:5:7',message:{message_id:10,chat:{id:6,type:'private'}}}});
+ for(let i=3;i<=7;i++)await f.send('ordinary',i);
+ assert.equal(f.requests.length,1);assert.equal(f.calls.filter(c=>c.method==='sendMessage').length,0);
+});
+test('Trump custom emoji uses only the specified set and UTF-16 offsets',async()=>{
+ const {createTelegram}=require('../lib/telegram_node');
+ const calls=[];const telegram=createTelegram('mock',{fetchFn:async(url,options)=>{const method=url.split('/').at(-1);const body=JSON.parse(options.body);calls.push({method,body});return {ok:true,json:async()=>({ok:true,result:method==='getStickerSet'?{stickers:[{custom_emoji_id:'123',emoji:'😄'}]}:true})};}});
+ await telegram.send(6,'سلام 😄 🚀');
+ assert.equal(calls[0].body.name,'Trump_d9817_by_TgEmodziBot');
+ assert.deepEqual(calls[1].body.entities,[{type:'custom_emoji',offset:5,length:2,custom_emoji_id:'123'}]);
+ assert.equal(calls[1].body.text.includes('🚀'),false);
+});
