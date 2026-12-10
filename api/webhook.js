@@ -12,7 +12,7 @@ function makeHandler({token=process.env.TELEGRAM_BOT_TOKEN||'',bot}={}){
   let instance=bot;
   return async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
-    if(req.method==='GET')return res.status(200).json({ok:Boolean(token),service:'Trump Telegram Node',version:'4.2.1',provider:'Web-Service',mode:'remote-api',ai_configured:createWebServiceClient().configured});
+    if(req.method==='GET')return res.status(200).json({ok:Boolean(token),service:'Trump Telegram Node',version:'4.3.0',provider:'Web-Service',mode:'remote-api',ai_configured:createWebServiceClient().configured});
     if(req.method!=='POST')return res.status(405).json({ok:false});
     if(!authorized(token,req.headers?.['x-telegram-bot-api-secret-token']))return res.status(401).json({ok:false});
     let body;

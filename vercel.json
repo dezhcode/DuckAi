@@ -1,7 +1,12 @@
 {
   "functions": {
     "api/webhook.js": {
-      "maxDuration": 120
+      "maxDuration": 120,
+      "includeFiles": "lib/assets/*.ttf"
+    },
+    "api/agent-worker.js": {
+      "maxDuration": 120,
+      "includeFiles": "lib/assets/*.ttf"
     }
   },
   "headers": [

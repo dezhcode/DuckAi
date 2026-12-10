@@ -22,3 +22,41 @@ The bot responds to standalone Persian/English Trump names, its own username men
 Admin-only /groupai on enables analysis after a notice in that group; /groupai off disables it, /groupai status shows settings, /groupai rules TEXT sets guidance, and /groupai warn (reply to a message) sends a human-authorized reminder. Settings expire in 30 days. Five ordinary non-addressed human text/caption messages per group topic are buffered in Redis with a five-minute idle TTL. Direct mentions/replies and commands keep their separate routing, not counted in this batch. Group messages are lightly redacted; sender IDs and Telegram message IDs are not sent to the AI. Batches are atomically consumed, dropped if the shared provider is busy or restricted, and never retried. Only a strict validated decision targeting the current batch can cause an automated reply; at most one proactive reply per group per minute. No automatic bans, mutes or deletions. Privacy mode must be disabled or the bot must otherwise receive group messages. The external service may have its own retention policy. Admin permissions should be set appropriately. No changes to the AI endpoint or credentials.
 
 Version 4.2.1: /groupai status includes current topic buffer count, privacy and membership status and last diagnostic outcome. /groupai test runs a synthetic five-message example without sending group content. /groupai mode social permits useful friendly participation while /groupai mode balanced retains the conservative default. Diagnostics store only outcome and timestamp for an hour, no message text.
+
+## Trump personal agent (4.3.0)
+
+The owner can open the workspace with `/agent` in Telegram private chat. The existing
+`TELEGRAM_ADMIN_ID` is used by default. Set `TRUMP_AGENT_OWNER_IDS` to an explicit
+comma-separated allowlist to override it. Personal commands, files, notes, and
+queued jobs are scoped to those users' private chats. The group admin panel uses
+its existing Telegram permissions.
+
+| Commands | What they do |
+| --- | --- |
+| `/settings`, `/language`, `/mode`, `/moa` | Change response language, detail and optional two-model comparison with synthesis through the configured AI service |
+| `/memory add TEXT`, `/teach TEXT`, `/learn` | Save and remove notes and lessons used in private prompts |
+| `/new`, `/search QUERY`, `/resume ID`, `/clear` | Start a thread, search and restore past threads, or erase the active thread |
+| `/files add`, `/files get ID`, `/files read ID`, `/files compare A B` | Save a document by replying to it, retrieve it, preview UTF-8 text or download a textual diff |
+| `/doc FORMAT TEXT` | Export provided text, a replied-to message or the last answer as PDF, Word, Excel, PowerPoint, Markdown, CSV or plain text |
+| `/queue TEXT`, `/approve ID`, `/tasks run ID`, `/cancel ID` | Queue, approve, run and stop delivery of a task. Use a prefix such as `/queue pdf: TEXT` to return a file |
+| `/tasks show ID`, `/tasks retry ID`, `/board`, `/dashboard` | View outcomes, retry failed tasks, or see status in Telegram and an HTML report |
+| `/reminders add YYYY-MM-DD HH:mm TEXT`, `/tasks schedule ID YYYY-MM-DD HH:mm` | Schedule a reminder or an approved task, using Tehran time and Gregorian dates |
+| `/repo OWNER/NAME`, `/me`, `/id`, `/update` | Public GitHub repository and latest-release summary, usage, Telegram ID and deployed revision |
+
+Excel expects CSV input. In PowerPoint input, separate slides with a line containing
+`---`. Reminders accept `daily` or `weekly` immediately before the reminder text.
+New tasks normally require approval. `/yolo on` suspends approval for new tasks
+for 30 minutes and `/yolo off` restores it. Task cancellation suppresses delivery
+of a result, even if the upstream provider is still processing the request.
+
+The production scheduler calls `POST /api/agent-worker` every five minutes with
+`{"event":"trump-agent-tick"}`. Configure `AGENT_WORKER_URL` to the exact scheduler
+URL plus `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY` for signature
+verification. The endpoint also accepts authenticated requests using
+`AGENT_WORKER_SECRET` or `CRON_SECRET`. Scheduling requires Redis. Workspace data
+is bounded and expires after 90 days of inactivity. The workspace uses the same
+AI service and model catalog as the rest of the Telegram bot.
+
+The implementation covers Telegram workflows. The Macron desktop, local provider
+studio, SSH and process tools, plug-in ecosystem, external accounts, and full
+forensics and market integrations require their own services or runtimes.
