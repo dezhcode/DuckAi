@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e8f2ef;
+  background: #11211f;
+  --surface: #192e2a;
+  --border: #35504a;
+  --accent: #a1e7bf;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 59rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+header, nav, .bar { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+header, .bar { justify-content: space-between; }
+header { margin-bottom: 1.4rem; }
+h1 { margin: 0; font-size: clamp(1.45rem, 5vw, 2.2rem); }
+h2 { font-size: 1.15rem; }
+nav { margin-bottom: .7rem; }
+button, select, input, textarea {
+  font: inherit; color: inherit; background: #142724; border: 1px solid var(--border);
+  border-radius: .65rem; padding: .6rem .8rem; min-height: 2.8rem;
+}
+button, select { cursor: pointer; }
+button:hover, [aria-pressed="true"] { border-color: var(--accent); }
+button:disabled { cursor: wait; opacity: .55; }
+button.primary { color: #122820; background: var(--accent); border-color: transparent; font-weight: 700; justify-self: start; }
+.view, #locked { background: var(--surface); border: 1px solid var(--border); border-radius: 1.1rem; padding: clamp(1rem, 3vw, 1.8rem); }
+label { display: block; }
+form { display: grid; gap: .65rem; }
+textarea { width: 100%; resize: vertical; }
+#notice, #tool-hint { color: #cadcd5; min-height: 1em; }
+#turns { display: grid; gap: .8rem; padding-block: 1.3rem; }
+.turn { padding: .8rem 1rem; background: #142724; border-radius: .7rem; border-inline-start: .2rem solid #85ad9e; }
+.turn.user { background: #203b34; }
+.turn p, pre { margin: .45rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.75; }
+#download { display: inline-block; margin-top: 1rem; color: var(--accent); }
+ul { padding-inline-start: 1.2rem; }
+li { margin: .5rem 0; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 36rem) {
+  nav button { flex: 1 1 auto; }
+  label select { max-width: 70vw; }
+}

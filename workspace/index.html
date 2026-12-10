@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142623">
+  <title>میز کار ترامپ</title>
+  <link rel="stylesheet" href="/workspace/style.css">
+  <link rel="manifest" href="/workspace/manifest.webmanifest">
+  <script src="/workspace/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>میز کار ترامپ</h1><button id="logout" type="button" hidden>خروج</button></header>
+    <section id="locked" role="status">
+      <h2>ورود به میز کار</h2>
+      <p>در پیوی ترامپ <code dir="ltr">/console</code> را بفرست و لینک ورود را باز کن.</p>
+    </section>
+    <div id="work" hidden>
+      <nav aria-label="بخش های میز کار">
+        <button type="button" data-view="chat" aria-pressed="true">گفتگو</button>
+        <button type="button" data-view="tools" aria-pressed="false">ابزارها</button>
+        <button type="button" data-view="board" aria-pressed="false">کارها و یادآوری ها</button>
+      </nav>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <section id="chat" class="view">
+        <div class="bar"><label>مدل <select id="model" dir="ltr"></select></label><button type="button" id="new-chat">گفتگوی تازه</button></div>
+        <div id="turns" aria-live="polite"></div>
+        <form id="chat-form">
+          <label for="prompt">پیام</label>
+          <textarea id="prompt" rows="3" maxlength="4000" required></textarea>
+          <button class="primary">ارسال</button>
+        </form>
+      </section>
+      <section id="tools" class="view" hidden>
+        <form id="tool-form">
+          <label>ابزار <select id="tool"></select></label>
+          <p id="tool-hint"></p>
+          <label for="tool-input">ورودی متنی</label>
+          <textarea id="tool-input" rows="5" maxlength="10000"></textarea>
+          <label for="attachments">فایل ورودی</label>
+          <input type="file" id="attachments" multiple>
+          <button class="primary">اجرا</button>
+        </form>
+        <pre id="result" dir="auto"></pre>
+        <a id="download" hidden>دانلود خروجی</a>
+      </section>
+      <section id="board" class="view" hidden>
+        <button id="refresh" type="button">به روزرسانی</button>
+        <h2>کارها</h2><ul id="tasks"></ul>
+        <h2>یادآوری ها</h2><ul id="reminders"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

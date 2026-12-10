@@ -60,3 +60,10 @@ AI service and model catalog as the rest of the Telegram bot.
 The implementation covers Telegram workflows. The Macron desktop, local provider
 studio, SSH and process tools, plug-in ecosystem, external accounts, and full
 forensics and market integrations require their own services or runtimes.
+
+## Trump tools and workspaces (4.4.0)
+
+Send `/tools` in the owner's private chat for documents, data, web research,
+market tools, defensive report inspection, and account integrations. Use
+`/console` for a single-use web or terminal login and `/watch` for price alerts.
+[Macron feature coverage, usage and optional settings](docs/macron-transfer.md).
